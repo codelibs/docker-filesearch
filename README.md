@@ -6,7 +6,7 @@ theme** from [fess-themes](https://github.com/codelibs/fess-themes), and crawls 
 generated sample file tree (a sample company, "Codelibs, Inc."; every name, figure and text in it is generated), so that you can
 try the theme and develop it against realistic file-system data.
 
-* Fess: 15.10 (`ghcr.io/codelibs/fess:snapshot-noble`, the in-development build; pin a release tag such as `15.9.0-noble` for a stable stack)
+* Fess: 15.10 (`ghcr.io/codelibs/fess:15.10.0-noble`)
 * Search engine: OpenSearch (`fess-opensearch:3.10.1`), which also hosts the embedding model
 * Search: keyword and vector search over a multilingual embedding model, fused in one
   OpenSearch request (Fess 15.9 engine-side hybrid search; see [Hybrid search](#hybrid-search))
@@ -53,7 +53,7 @@ If a port is already in use, copy `.env.example` to `.env` first and change it
   first run (an existing file is never overwritten), syncs the theme into
   `data/fess/usr/share/fess/app/themes/<theme>`, and runs `bin/seed-sample.sh`.
   On Linux it also hands the Fess and OpenSearch data directories to the container
-  users with `sudo chown`. The theme is cloned from fess-themes (`main` by default); if
+  users with `sudo chown`. The theme is cloned from fess-themes (its `15.10.x` branch by default, which matches Fess 15.10); if
   `themes/filesearch` is not in that ref (for example before it is merged), point
   `FESS_THEMES_DIR` at a local checkout or `FESS_THEMES_REF` at a branch that has it
   (see [Developing the theme](#developing-the-theme)). It also creates `data/semantic`,
@@ -113,10 +113,10 @@ applies the new value.
 | `FESS_HTTP_PORT` | `8080` | Fess on the host (container port 8080) |
 | `SEARCH_HTTP_PORT` | `9200` | OpenSearch on the host; bound to `127.0.0.1` only because its security plugin is disabled, and the node hosts ML Commons (anyone reaching the port could register models) |
 | `OPENSEARCH_HEAP` | `2g` | OpenSearch heap (`-Xms`/`-Xmx`); the node also hosts the embedding model. Use `4g` if a script sends searches back to back (see Troubleshooting) |
-| `FESS_IMAGE` | `ghcr.io/codelibs/fess:snapshot-noble` | Fess image (see [Thumbnails](#thumbnails)) |
+| `FESS_IMAGE` | `ghcr.io/codelibs/fess:15.10.0-noble` | Fess image (see [Thumbnails](#thumbnails)) |
 | `THEME_NAME` | `filesearch` | Theme directory to sync and mount |
 | `FESS_THEMES_DIR` | (unset) | Local fess-themes checkout to copy the theme from |
-| `FESS_THEMES_REPO` / `FESS_THEMES_REF` | `https://github.com/codelibs/fess-themes.git` / `main` | Where `setup.sh` clones the theme from when `FESS_THEMES_DIR` is unset. `main` follows Fess 15.10; with a released Fess image, set `FESS_THEMES_REF` to the matching branch (for example `15.9.x`) or check out the matching branch of this repository |
+| `FESS_THEMES_REPO` / `FESS_THEMES_REF` | `https://github.com/codelibs/fess-themes.git` / `15.10.x` | Where `setup.sh` clones the theme from when `FESS_THEMES_DIR` is unset. `15.10.x` matches Fess 15.10; with another Fess release, set `FESS_THEMES_REF` to the matching branch (for example `15.9.x`) or check out the matching branch of this repository. For a development image such as `snapshot-noble`, use `main` |
 | `FESS_ADMIN_USER` / `FESS_ADMIN_PASSWORD` | `admin` / `admin` | Account `configure.sh` signs in with |
 | `FESS_TOKEN_NAME` / `FESS_CRAWL_CONFIG_NAME` | `filesearch-dev` / `Sample Files` | Names of the access token and of the file crawl config that `configure.sh` creates, or reuses when one of that name exists. With `--smb`, the SMB crawl config is named `<FESS_CRAWL_CONFIG_NAME> (SMB)` |
 | `CRAWL_TIMEOUT`, `HEALTH_TIMEOUT` | `600`, `300` | Seconds `configure.sh` waits for the crawl and for Fess |
@@ -398,7 +398,7 @@ running`.
 
 Fess makes thumbnails of PDF, Office and image files with ImageMagick, poppler and
 LibreOffice. Only the Ubuntu-based image has them, which is why `FESS_IMAGE` defaults to
-`ghcr.io/codelibs/fess:snapshot-noble`. With the Alpine `ghcr.io/codelibs/fess:snapshot`
+`ghcr.io/codelibs/fess:15.10.0-noble`. With the Alpine `ghcr.io/codelibs/fess:15.10.0`
 no thumbnail is generated at all (`/thumbnail/` stays 404).
 
 * `/thumbnail/?docId=<id>&queryId=<query_id>` needs the `query_id` from a search response.
