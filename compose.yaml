@@ -36,9 +36,10 @@ services:
       #                                 directive, so WebKit (Safari) shows the preview
       #                                 and cache frames; X-Frame-Options: DENY still
       #                                 keeps the pages out of frames (default 'none')
-      #   rank.fusion.engine.enabled    OpenSearch fuses the keyword and the vector
-      #                                 query in one `hybrid` request (default false).
-      #                                 RANK_FUSION_ENGINE=false: Fess fuses them itself
+      #   rank.fusion.mode              (Fess 15.11+) `hybrid`: OpenSearch fuses the keyword
+      #                                 and the vector query in one `hybrid` request (Fess
+      #                                 default `keyword`: keyword search only).
+      #                                 RANK_FUSION_MODE=keyword|legacy|fusion (README)
       #   query.additional.*response.fields
       #                                 `searcher` in /api/v2/search: which half matched
       #                                 a hit (default = keyword, semantic_chunk = vector)
@@ -51,7 +52,6 @@ services:
       #                        the index is created
       #   length.chunk_size    characters per chunk (README, Hybrid search)
       #   search.min_score     minimum cosine similarity for the vector half
-      #   search.enabled       SEMANTIC_SEARCH=false: keyword search only
       FESS_JAVA_OPTS: >-
         -Dfess.config.adaptive.load.control=0
         -Dfess.config.file.role.from.file=false
@@ -60,11 +60,10 @@ services:
         -Dfess.config.crawler.document.cache.enabled=true
         -Dfess.config.crawler.document.cache.supported.mimetypes=text/html,text/plain,text/csv,text/markdown,text/x-web-markdown,text/x-log,application/json,application/xml,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation
         -Dfess.config.theme.index.frame.ancestors=
-        -Dfess.config.rank.fusion.engine.enabled=${RANK_FUSION_ENGINE:-true}
+        -Dfess.config.rank.fusion.mode=${RANK_FUSION_MODE:-hybrid}
         -Dfess.config.query.additional.response.fields=searcher
         -Dfess.config.query.additional.api.response.fields=searcher
         -Dfess.system.content_chunker.enabled=true
-        -Dfess.system.content_chunker.search.enabled=${SEMANTIC_SEARCH:-true}
         -Dfess.system.content_chunker.embedding.dimension=${MODEL_DIMENSION:-384}
         -Dfess.system.content_chunker.length.chunk_size=${CHUNK_SIZE:-500}
         -Dfess.system.content_chunker.search.min_score=${SEMANTIC_MIN_SCORE:-0.35}

@@ -9,7 +9,8 @@ try the theme and develop it against realistic file-system data.
 * Fess: 15.10 (`ghcr.io/codelibs/fess:15.10.0-noble`)
 * Search engine: OpenSearch (`fess-opensearch:3.10.1`), which also hosts the embedding model
 * Search: keyword and vector search over a multilingual embedding model, fused in one
-  OpenSearch request (Fess 15.9 engine-side hybrid search; see [Hybrid search](#hybrid-search))
+  OpenSearch request (engine-side hybrid search, `rank.fusion.mode=hybrid`, Fess 15.11 or later;
+  see [Hybrid search](#hybrid-search))
 * Works on amd64 and arm64
 
 Everything in the sample tree is made up. No real people, companies or products.
@@ -81,6 +82,8 @@ docker compose down                 # stop (data is kept in ./data)
 git pull && bash ./bin/setup.sh && docker compose up -d    # update
 ```
 
+Before updating to a new Fess release, read [UPGRADING.md](UPGRADING.md).
+
 All state lives in bind mounts under `data/` (there are no named volumes, so
 `docker compose down -v` removes nothing). `docker compose up -d` after a `down` reuses the
 deployed model (same model id; under 20 seconds, with or without network). To start over, stop the stack and delete
@@ -126,8 +129,7 @@ applies the new value.
 | `MODEL_MAX_WAIT` | `900` | Seconds `init-semantic` waits for each of its two ML tasks, the model download and then the deploy (up to twice that in all) |
 | `CHUNK_SIZE` | `500` | Characters per chunk (see [Hybrid search](#hybrid-search)) |
 | `SEMANTIC_MIN_SCORE` | `0.35` | Minimum cosine similarity for a file to be returned by the vector half (see [Hybrid search](#hybrid-search)) |
-| `RANK_FUSION_ENGINE` | `true` | `false`: Fess fuses the keyword and vector results itself instead of OpenSearch |
-| `SEMANTIC_SEARCH` | `true` | `false`: keyword search only (changing it back to `true` needs a Fess restart) |
+| `RANK_FUSION_MODE` | `hybrid` | `hybrid`: OpenSearch fuses the keyword and vector results; `keyword`: keyword search only; `legacy` (deprecated): Fess fuses them itself; `fusion` (experimental). See [Switching it off](#switching-it-off) |
 
 ## Developing the theme
 
@@ -191,8 +193,8 @@ times is only picked up after you reset the index).
 ## Hybrid search
 
 A search runs the keyword (BM25) query and a vector query over a multilingual embedding model
-together, and OpenSearch fuses the two rankings in one `hybrid` request (Fess 15.9
-`rank.fusion.engine.enabled`, reciprocal rank fusion). A question that shares no word with a file
+together, and OpenSearch fuses the two rankings in one `hybrid` request (`rank.fusion.mode=hybrid`,
+Fess 15.11 or later, reciprocal rank fusion). A question that shares no word with a file
 - an English one about a file written only in Japanese, or the other way round - still finds it,
 because the model puts both languages in one vector space. The theme is unchanged: it reads
 `/api/v2/search` as before.
@@ -304,11 +306,15 @@ curl -X PUT localhost:9200/fess.search/_settings -H 'Content-Type: application/j
 
 Put the switch in `.env` and run `docker compose up -d` (it recreates Fess):
 
-* `SEMANTIC_SEARCH=false`: keyword search only, as before. The vectors stay in the index; setting it back to
-  `true` and restarting brings the vector half back.
-* `RANK_FUSION_ENGINE=false`: the vector half stays, but Fess runs the two searches and fuses them itself
-  (the same top results for the eight paraphrases above; from the 100th hit on, a broad query then returns
-  keyword hits only).
+* `RANK_FUSION_MODE=keyword`: keyword search only. The vectors stay in the index; setting it back to
+  `hybrid` and running `docker compose up -d` brings the vector half back.
+* `RANK_FUSION_MODE=legacy` (deprecated): the vector half stays, but Fess runs the two searches and fuses
+  them itself (the same top results for the eight paraphrases above; from the 100th hit on, a broad query
+  then returns keyword hits only).
+
+`RANK_FUSION_MODE=fusion` does not switch anything off. It is experimental: like `hybrid`, but OpenSearch
+3.10 or later fuses with the `fusion` block of the `hybrid` query instead of a search pipeline, so the
+ranking differs, and it pages through at most 1023 results. It has not been verified with this environment.
 
 Chunking has rewritten `content`, so to remove it altogether (and the model) delete the `init-semantic`
 service (and its entry in the `depends_on` of `fess01`) and the `content_chunker.*` options from
@@ -334,7 +340,7 @@ Fess reads settings from three places; this environment uses all of them.
 | `crawler.document.cache.enabled` | `true` | Keep the extracted text for the cache view `/api/v2/cache/{docId}` |
 | `crawler.document.cache.supported.mimetypes` | `text/html`, the text-like types (`text/plain`, `text/csv`, `text/x-web-markdown`, `text/x-log`, `application/json`, ...), `application/pdf` and the three Office (OOXML) types | The default is `text/html` only. With these, `has_cache` is true for every sample file except the PNG images. The cache holds the extracted text, which is the only content preview for PDF and Office files. Re-crawl after changing it: documents crawled earlier have no cache |
 | `theme.index.frame.ancestors` | empty | The directive `frame-ancestors 'none'` that Fess sends with the theme's pages (default) makes WebKit (Safari) show the preview and cache frames blank: they are `blob:` documents that inherit the policy, and WebKit applies the directive to them. Empty drops the directive; `X-Frame-Options: DENY` is still sent and keeps the pages out of frames. The key exists in Fess builds that include codelibs/fess#3522; older builds ignore it |
-| `rank.fusion.engine.enabled` | `true` | One OpenSearch `hybrid` request fuses the keyword and the vector query (Fess default `false`: Fess runs the two searches and fuses them itself). `RANK_FUSION_ENGINE=false` switches it back |
+| `rank.fusion.mode` | `hybrid` | One OpenSearch `hybrid` request fuses the keyword and the vector query (Fess default `keyword`: keyword search only). `RANK_FUSION_MODE` selects another mode; needs Fess 15.11 or later |
 | `query.additional.response.fields`, `query.additional.api.response.fields` | `searcher` | `/api/v2/search` then reports which half matched each hit (`default` = keyword, `semantic_chunk` = vector). Both keys are needed: the first fetches the field, the second allows it in the API response |
 
 The vector half is `content_chunker.*`. It is read **only** from the system-properties channel, so it is set
@@ -343,7 +349,6 @@ as `-Dfess.system.*` (`-Dfess.config.content_chunker.*` is ignored):
 | Key | Value | Why |
 |---|---|---|
 | `content_chunker.enabled` | `true` | Chunking and embedding (default `false`) |
-| `content_chunker.search.enabled` | `true` | The vector searcher takes part in the search (default `false`; false -> true needs a restart). `SEMANTIC_SEARCH=false` switches it off |
 | `content_chunker.embedding.dimension` | `384` | The model's dimension (Fess default `768`); baked into the index mapping when the index is created |
 | `content_chunker.length.chunk_size` | `500` | Measured, see [Hybrid search](#hybrid-search) (Fess default `800`) |
 | `content_chunker.search.min_score` | `0.35` | Measured, see [Hybrid search](#hybrid-search) (Fess default: no cutoff) |
@@ -479,7 +484,7 @@ Handy when writing a theme against this data (`q=*` matches every document):
   [Hybrid search](#hybrid-search)). Causes: the Content Chunk Vector Indexer has not run (Admin > System > Scheduler,
   or `bash bin/configure.sh`; a file the indexer skipped or failed has `content_chunk_status` `skipped` or `fail`,
   only a file with no status has not been processed), the first minute after a start (the model is not ready yet),
-  `SEMANTIC_SEARCH=false`, a sorted search, or a query ending in an ASCII `?`. The indexer's own summary is the
+  `RANK_FUSION_MODE=keyword`, a `FESS_IMAGE` older than Fess 15.11, a sorted search, or a query ending in an ASCII `?`. The indexer's own summary is the
   `Chunk vector processing result:` line in `data/fess/var/log/fess/fess-chunk.log`.
 * **`configure.sh` stops with `The Content Chunk Vector Indexer skipped this run: ...`**: the job log says "ok" even
   when the indexer skipped the whole run, so `configure.sh` reads that summary line. `Embedding provider is not
