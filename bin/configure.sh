@@ -120,7 +120,7 @@ if [ -z "${token_id}" ]; then
   [ -n "${token_id}" ] || die "The access token was not created."
 fi
 TOKEN="$(curl -sf -m 30 -b "${COOKIES}" "${BASE}/admin/accesstoken/details/4/${token_id}" \
-         | tr '\n' ' ' | sed -n 's/.*<th>Token<\/th>[[:space:]]*<td>\([^<]*\)<\/td>.*/\1/p')"
+         | tr '\n' ' ' | sed -n 's/.*<th>Token<\/th>[[:space:]]*<td>[[:space:]]*<span[^>]*data-secret="\([^"]*\)".*/\1/p')"
 [ -n "${TOKEN}" ] || die "Could not read the access token value."
 
 api() { curl -s -m 60 -H "Authorization: Bearer ${TOKEN}" -H 'Content-Type: application/json' "$@"; }
