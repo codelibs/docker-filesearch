@@ -5,7 +5,7 @@ services:
     # thumbnails. The plain Alpine tag (no "-noble") has none of them, so every
     # thumbnail request stays a 404; use it by setting FESS_IMAGE if you do not
     # need thumbnails.
-    image: ${FESS_IMAGE:-ghcr.io/codelibs/fess:15.10.0-noble}
+    image: ${FESS_IMAGE:-ghcr.io/codelibs/fess:snapshot-noble}
     container_name: filesearch-fess01
     restart: unless-stopped
     ports:
@@ -21,6 +21,8 @@ services:
       SEARCH_ENGINE_HTTP_URL: "http://search01:9200"
       FESS_DICTIONARY_PATH: "/usr/share/opensearch/config/dictionary/"
       FESS_HEAP_SIZE: "1g"
+      # Password of `admin` when the user index is first created (bin/setup.sh writes it to .env).
+      FESS_CONFIG_INDEX_USER_INITIAL_PASSWORD: "${FESS_ADMIN_PASSWORD:-admin}"
       # fess_config.properties overrides (-Dfess.config.<key>=<value>). Dynamic
       # system settings live in data/fess/opt/fess/system.properties instead
       # (see bin/setup.sh).

@@ -11,6 +11,25 @@ if [ -f ./.env ]; then
   set +a
 fi
 
+# Fess 15.11 lets the shipped `admin` password only be changed, so the scripts that
+# sign in need another one. On a new install, write a random one to .env; an
+# existing install keeps the password stored in its search engine.
+if [ ! -e ./data/opensearch/usr/share/opensearch/data/nodes ]; then
+  password="${FESS_ADMIN_PASSWORD:-$(sed -n 's/^FESS_ADMIN_PASSWORD=//p' .env 2>/dev/null | tail -n1 || true)}"
+  if [ -z "${password}" ] || [ "${password}" = "admin" ]; then
+    password="$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
+    if [ -f .env ]; then
+      sed '/^FESS_ADMIN_PASSWORD=/d' .env > .env.tmp
+      cat .env.tmp > .env
+      rm -f .env.tmp
+    fi
+    printf '\nFESS_ADMIN_PASSWORD=%s\n' "${password}" >> .env
+    chmod 600 .env
+    export FESS_ADMIN_PASSWORD="${password}"
+    echo "Wrote a random admin password to .env (FESS_ADMIN_PASSWORD)."
+  fi
+fi
+
 THEME_NAME="${THEME_NAME:-filesearch}"
 THEME_DEST=./data/fess/usr/share/fess/app/themes/${THEME_NAME}
 
@@ -41,9 +60,9 @@ echo "Syncing '${THEME_NAME}' theme from fess-themes..."
 # Source resolution:
 #   FESS_THEMES_DIR  -> copy from a local fess-themes checkout (e.g. ../fess-workspace/repos/fess-themes)
 #   otherwise        -> shallow clone FESS_THEMES_REPO @ FESS_THEMES_REF
-#                       (default 15.10.x, the branch that matches Fess 15.10)
+#                       (default main, the branch that matches the Fess 15.11 snapshot)
 FESS_THEMES_REPO="${FESS_THEMES_REPO:-https://github.com/codelibs/fess-themes.git}"
-FESS_THEMES_REF="${FESS_THEMES_REF:-15.10.x}"
+FESS_THEMES_REF="${FESS_THEMES_REF:-main}"
 
 if [ -n "${FESS_THEMES_DIR:-}" ]; then
   src="${FESS_THEMES_DIR}/themes/${THEME_NAME}"

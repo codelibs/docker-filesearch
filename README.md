@@ -6,7 +6,7 @@ theme** from [fess-themes](https://github.com/codelibs/fess-themes), and crawls 
 generated sample file tree (a sample company, "Codelibs, Inc."; every name, figure and text in it is generated), so that you can
 try the theme and develop it against realistic file-system data.
 
-* Fess: 15.10 (`ghcr.io/codelibs/fess:15.10.0-noble`)
+* Fess: 15.11 development build (`ghcr.io/codelibs/fess:snapshot-noble`; for Fess 15.10, use the `15.10.x` branch of this repository)
 * Search engine: OpenSearch (`fess-opensearch:3.10.1`), which also hosts the embedding model
 * Search: keyword and vector search over a multilingual embedding model, fused in one
   OpenSearch request (engine-side hybrid search, `rank.fusion.mode=hybrid`, Fess 15.11 or later;
@@ -42,7 +42,7 @@ for the crawl and 8 to 14 minutes for the chunk vectors (see [Hybrid search](#hy
 there as soon as the crawl is done; the vector half joins when the indexer has finished.
 
 then open `http://localhost:8080/` (admin console: `http://localhost:8080/admin/`,
-user `admin`, password `admin`).
+user `admin`, password: `FESS_ADMIN_PASSWORD` in `.env`, written by `setup.sh`).
 
 If a port is already in use, copy `.env.example` to `.env` first and change it
 (see [Ports and environment variables](#ports-and-environment-variables)).
@@ -54,7 +54,7 @@ If a port is already in use, copy `.env.example` to `.env` first and change it
   first run (an existing file is never overwritten), syncs the theme into
   `data/fess/usr/share/fess/app/themes/<theme>`, and runs `bin/seed-sample.sh`.
   On Linux it also hands the Fess and OpenSearch data directories to the container
-  users with `sudo chown`. The theme is cloned from fess-themes (its `15.10.x` branch by default, which matches Fess 15.10); if
+  users with `sudo chown`. The theme is cloned from fess-themes (its `main` branch by default, which matches the development build); if
   `themes/filesearch` is not in that ref (for example before it is merged), point
   `FESS_THEMES_DIR` at a local checkout or `FESS_THEMES_REF` at a branch that has it
   (see [Developing the theme](#developing-the-theme)). It also creates `data/semantic`,
@@ -79,7 +79,7 @@ If a port is already in use, copy `.env.example` to `.env` first and change it
 
 ```
 docker compose down                 # stop (data is kept in ./data)
-git pull && bash ./bin/setup.sh && docker compose up -d    # update
+git pull && bash ./bin/setup.sh && docker compose pull && docker compose up -d    # update
 ```
 
 Before updating to a new Fess release, read [UPGRADING.md](UPGRADING.md).
@@ -116,11 +116,11 @@ applies the new value.
 | `FESS_HTTP_PORT` | `8080` | Fess on the host (container port 8080) |
 | `SEARCH_HTTP_PORT` | `9200` | OpenSearch on the host; bound to `127.0.0.1` only because its security plugin is disabled, and the node hosts ML Commons (anyone reaching the port could register models) |
 | `OPENSEARCH_HEAP` | `2g` | OpenSearch heap (`-Xms`/`-Xmx`); the node also hosts the embedding model. Use `4g` if a script sends searches back to back (see Troubleshooting) |
-| `FESS_IMAGE` | `ghcr.io/codelibs/fess:15.10.0-noble` | Fess image (see [Thumbnails](#thumbnails)) |
+| `FESS_IMAGE` | `ghcr.io/codelibs/fess:snapshot-noble` | Fess image (see [Thumbnails](#thumbnails)) |
 | `THEME_NAME` | `filesearch` | Theme directory to sync and mount |
 | `FESS_THEMES_DIR` | (unset) | Local fess-themes checkout to copy the theme from |
-| `FESS_THEMES_REPO` / `FESS_THEMES_REF` | `https://github.com/codelibs/fess-themes.git` / `15.10.x` | Where `setup.sh` clones the theme from when `FESS_THEMES_DIR` is unset. `15.10.x` matches Fess 15.10; with another Fess release, set `FESS_THEMES_REF` to the matching branch (for example `15.9.x`) or check out the matching branch of this repository. For a development image such as `snapshot-noble`, use `main` |
-| `FESS_ADMIN_USER` / `FESS_ADMIN_PASSWORD` | `admin` / `admin` | Account `configure.sh` signs in with |
+| `FESS_THEMES_REPO` / `FESS_THEMES_REF` | `https://github.com/codelibs/fess-themes.git` / `main` | Where `setup.sh` clones the theme from when `FESS_THEMES_DIR` is unset. `main` matches the development image; for a Fess release, check out the matching branch of this repository (for example `15.10.x`) |
+| `FESS_ADMIN_USER` / `FESS_ADMIN_PASSWORD` | `admin` / random, written by `setup.sh` | Account `configure.sh` signs in with. Keep the password in `.env`: `cp .env.example .env` after the setup would discard it |
 | `FESS_TOKEN_NAME` / `FESS_CRAWL_CONFIG_NAME` | `filesearch-dev` / `Sample Files` | Names of the access token and of the file crawl config that `configure.sh` creates, or reuses when one of that name exists. With `--smb`, the SMB crawl config is named `<FESS_CRAWL_CONFIG_NAME> (SMB)` |
 | `CRAWL_TIMEOUT`, `HEALTH_TIMEOUT` | `600`, `300` | Seconds `configure.sh` waits for the crawl and for Fess |
 | `VECTOR_TIMEOUT` | `1800` | Seconds `configure.sh` waits for the Content Chunk Vector Indexer. The job keeps running if the wait times out; run `configure.sh` again to wait for it |
@@ -403,7 +403,7 @@ running`.
 
 Fess makes thumbnails of PDF, Office and image files with ImageMagick, poppler and
 LibreOffice. Only the Ubuntu-based image has them, which is why `FESS_IMAGE` defaults to
-`ghcr.io/codelibs/fess:15.10.0-noble`. With the Alpine `ghcr.io/codelibs/fess:15.10.0`
+`ghcr.io/codelibs/fess:snapshot-noble`. With the Alpine `ghcr.io/codelibs/fess:snapshot`
 no thumbnail is generated at all (`/thumbnail/` stays 404).
 
 * `/thumbnail/?docId=<id>&queryId=<query_id>` needs the `query_id` from a search response.

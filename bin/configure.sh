@@ -91,7 +91,7 @@ curl -s -m 30 -o /dev/null -c "${COOKIES}" -b "${COOKIES}" \
 landing="$(curl -s -m 30 -o /dev/null -w '%{redirect_url}' -b "${COOKIES}" "${BASE}/admin/")"
 case "${landing}" in
   */admin/dashboard/*) ;;
-  *) die "Admin login failed for user '${ADMIN_USER}' (landing page: '${landing}'). Set FESS_ADMIN_USER / FESS_ADMIN_PASSWORD." ;;
+  *) die "Admin login failed for user '${ADMIN_USER}' (landing page: '${landing}'). Set FESS_ADMIN_USER / FESS_ADMIN_PASSWORD (Fess does not accept the shipped 'admin' password: sign in once, change it, then set it in .env)." ;;
 esac
 log "Signed in to the admin console as ${ADMIN_USER}."
 
@@ -120,7 +120,7 @@ if [ -z "${token_id}" ]; then
   [ -n "${token_id}" ] || die "The access token was not created."
 fi
 TOKEN="$(curl -sf -m 30 -b "${COOKIES}" "${BASE}/admin/accesstoken/details/4/${token_id}" \
-         | tr '\n' ' ' | sed -n 's/.*<th>Token<\/th>[[:space:]]*<td>\([^<]*\)<\/td>.*/\1/p')"
+         | tr '\n' ' ' | sed -n 's/.*<th>Token<\/th>[[:space:]]*<td>[[:space:]]*<span[^>]*data-secret="\([^"]*\)".*/\1/p')"
 [ -n "${TOKEN}" ] || die "Could not read the access token value."
 
 api() { curl -s -m 60 -H "Authorization: Bearer ${TOKEN}" -H 'Content-Type: application/json' "$@"; }
