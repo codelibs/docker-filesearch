@@ -42,6 +42,9 @@ services:
       #                                 and the vector query in one `hybrid` request (Fess
       #                                 default `keyword`: keyword search only).
       #                                 RANK_FUSION_MODE=keyword|legacy|fusion (README)
+      #   crawler.document.ocr.*        OCR, off by default and needs an image with
+      #                                 tesseract: FESS_OCR_ENABLED / FESS_OCR_LANGUAGE
+      #                                 (README, OCR)
       #   query.additional.*response.fields
       #                                 `searcher` in /api/v2/search: which half matched
       #                                 a hit (default = keyword, semantic_chunk = vector)
@@ -62,6 +65,8 @@ services:
         -Dfess.config.crawler.document.cache.enabled=true
         -Dfess.config.crawler.document.cache.supported.mimetypes=text/html,text/plain,text/csv,text/markdown,text/x-web-markdown,text/x-log,application/json,application/xml,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation
         -Dfess.config.theme.index.frame.ancestors=
+        -Dfess.config.crawler.document.ocr.enabled=${FESS_OCR_ENABLED:-false}
+        -Dfess.config.crawler.document.ocr.language=${FESS_OCR_LANGUAGE:-eng}
         -Dfess.config.rank.fusion.mode=${RANK_FUSION_MODE:-hybrid}
         -Dfess.config.query.additional.response.fields=searcher
         -Dfess.config.query.additional.api.response.fields=searcher
