@@ -170,8 +170,10 @@ ensure_file_config "${CONFIG_NAME}" "file:///data/files/" 0 >/dev/null
 expected="$(find ./data/files -type f 2>/dev/null | wc -l | tr -d ' ')"
 
 if [ "${WITH_SMB}" = "true" ]; then
-  docker compose --profile smb ps --status running --services 2>/dev/null | grep -qx samba01 \
-    || die "The samba01 service is not running. Start it with: docker compose --profile smb up -d"
+  # Looked up by the container_name that compose.yaml pins, not with `docker compose ps`: this
+  # script does not know the project name of a stack started with `docker compose -p <name>`.
+  [ "$(docker container inspect -f '{{.State.Status}}' filesearch-samba01 2>/dev/null)" = "running" ] \
+    || die "The samba01 service is not running. Start it with: docker compose --profile smb up -d (with the same -p, if you use one)"
   smb_id="$(ensure_file_config "${CONFIG_NAME} (SMB)" "smb://samba01/share/" 1)"
   have_auth="$(api "${BASE}/api/admin/fileauth/settings?size=100" | ID="${smb_id}" python3 -c '
 import json, os, sys

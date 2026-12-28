@@ -394,10 +394,9 @@ crawl config for `smb://samba01/share/`. The documents then also appear with hos
 `samba01` and `\\samba01\share\...` paths, so the total doubles. In the file
 authentication the port is `0` (the default port); `445` would not match.
 
-`configure.sh --smb` looks for `samba01` in the Compose project of this directory, or in the one named by
-`COMPOSE_PROJECT_NAME` (in `.env` or in the environment). If you start the stack with `docker compose -p <name>`,
-set `COMPOSE_PROJECT_NAME=<name>` instead: the script does not see `-p` and stops with `The samba01 service is not
-running`.
+`configure.sh --smb` checks that the container `filesearch-samba01` is running, so it works with any Compose
+project name (`docker compose -p <name>` included). If you change that `container_name` in `compose.yaml`, change
+it in `bin/configure.sh` too.
 
 ## Thumbnails
 
@@ -415,6 +414,36 @@ no thumbnail is generated at all (`/thumbnail/` stays 404).
 * Japanese text is not drawn in PDF / Office thumbnails because the image has no
   Japanese fonts; the text is still extracted and searchable.
 
+## OCR
+
+Fess does not OCR by default (`crawler.document.ocr.enabled=false`), and the default Fess image has no
+`tesseract`. To get the text of images and of PDFs without a text layer:
+
+1. Build an image that adds Tesseract and its Japanese language data (English comes with `tesseract-ocr`):
+
+   ```
+   docker build --pull -t filesearch-fess-ocr - <<'EOF'
+   FROM ghcr.io/codelibs/fess:snapshot-noble
+   RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-jpn \
+    && rm -rf /var/lib/apt/lists/*
+   EOF
+   ```
+
+2. Set `FESS_IMAGE=filesearch-fess-ocr` in `.env`, add these two lines to `FESS_JAVA_OPTS` in `compose.yaml`,
+   and run `docker compose up -d`:
+
+   ```
+   -Dfess.config.crawler.document.ocr.enabled=true
+   -Dfess.config.crawler.document.ocr.language=jpn+eng
+   ```
+
+3. Crawl again. A file that is already indexed is skipped while its modification time is the same, so
+   turn off "Check Last Modified" under Admin > General, run `bash bin/configure.sh`, and turn it back on.
+
+The image exists only on your machine: update with `docker compose pull --ignore-pull-failures`, and run the
+`docker build` command again to pick up a newer snapshot.
+
 ## Notes on what Fess returns for files
 
 Handy when writing a theme against this data (`q=*` matches every document):
@@ -429,6 +458,11 @@ Handy when writing a theme against this data (`q=*` matches every document):
   value is longer than about 255 characters.
 * Markdown, CSV, JSON and log files have `filetype=others`.
 * `facet.field=url&facet.size=1000` returns one bucket per file; `site` and `filename` are not facet fields.
+* A favorite cannot be removed: the theme and `/api/v2` only add one.
+* Changing only the owner of a file does not update the indexed `owner`: a crawl skips the file while its
+  modification time is the same.
+* `_` does not split an English word: the file name `budget_review.txt` is one word to the keyword search, so
+  `budget` does not match the name. Use `filename:*budget*` (matches the whole file name, case-sensitive).
 
 ## Troubleshooting
 
