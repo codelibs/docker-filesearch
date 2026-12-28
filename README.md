@@ -394,10 +394,9 @@ crawl config for `smb://samba01/share/`. The documents then also appear with hos
 `samba01` and `\\samba01\share\...` paths, so the total doubles. In the file
 authentication the port is `0` (the default port); `445` would not match.
 
-`configure.sh --smb` looks for `samba01` in the Compose project of this directory, or in the one named by
-`COMPOSE_PROJECT_NAME` (in `.env` or in the environment). If you start the stack with `docker compose -p <name>`,
-set `COMPOSE_PROJECT_NAME=<name>` instead: the script does not see `-p` and stops with `The samba01 service is not
-running`.
+`configure.sh --smb` checks that the container `filesearch-samba01` is running, so it works with any Compose
+project name (`docker compose -p <name>` included). If you change that `container_name` in `compose.yaml`, change
+it in `bin/configure.sh` too.
 
 ## Thumbnails
 

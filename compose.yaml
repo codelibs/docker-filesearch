@@ -167,6 +167,7 @@ services:
   # \\samba01\share\... paths. Start with: docker compose --profile smb up -d
   # and crawl it with: bash bin/configure.sh --smb
   # The tag is pinned on purpose; when you bump it, re-check bin/configure.sh --smb.
+  # That script also looks the container up by its container_name.
   samba01:
     image: dockurr/samba:4.23.10
     container_name: filesearch-samba01
