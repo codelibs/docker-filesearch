@@ -117,6 +117,7 @@ applies the new value.
 | `SEARCH_HTTP_PORT` | `9200` | OpenSearch on the host; bound to `127.0.0.1` only because its security plugin is disabled, and the node hosts ML Commons (anyone reaching the port could register models) |
 | `OPENSEARCH_HEAP` | `2g` | OpenSearch heap (`-Xms`/`-Xmx`); the node also hosts the embedding model. Use `4g` if a script sends searches back to back (see Troubleshooting) |
 | `FESS_IMAGE` | `ghcr.io/codelibs/fess:snapshot-noble` | Fess image (see [Thumbnails](#thumbnails)) |
+| `FESS_OCR_ENABLED` / `FESS_OCR_LANGUAGE` | `false` / `eng` | OCR switch and Tesseract languages (see [OCR](#ocr)) |
 | `THEME_NAME` | `filesearch` | Theme directory to sync and mount |
 | `FESS_THEMES_DIR` | (unset) | Local fess-themes checkout to copy the theme from |
 | `FESS_THEMES_REPO` / `FESS_THEMES_REF` | `https://github.com/codelibs/fess-themes.git` / `main` | Where `setup.sh` clones the theme from when `FESS_THEMES_DIR` is unset. `main` matches the development image; for a Fess release, check out the matching branch of this repository (for example `15.10.x`) |
@@ -430,12 +431,13 @@ Fess does not OCR by default (`crawler.document.ocr.enabled=false`), and the def
    EOF
    ```
 
-2. Set `FESS_IMAGE=filesearch-fess-ocr` in `.env`, add these two lines to `FESS_JAVA_OPTS` in `compose.yaml`,
-   and run `docker compose up -d`:
+2. Put these lines in `.env` (change the existing `FESS_IMAGE` line if there is one) and run
+   `docker compose up -d`:
 
    ```
-   -Dfess.config.crawler.document.ocr.enabled=true
-   -Dfess.config.crawler.document.ocr.language=jpn+eng
+   FESS_IMAGE=filesearch-fess-ocr
+   FESS_OCR_ENABLED=true
+   FESS_OCR_LANGUAGE=jpn+eng
    ```
 
 3. Crawl again. A file that is already indexed is skipped while its modification time is the same, so
